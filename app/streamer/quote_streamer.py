@@ -19,6 +19,7 @@ from app.storage.sqlite_store import (
 )
 from app.services.watchlist_service import build_watchlist
 from app.gappers.db_init import initialize_gap_database
+from app.notifications.gapper_rule_alert import process_gapper_rules
 from app.notifications.gap_alert import (
     process_premarket_gap_quote,
 )
@@ -27,10 +28,6 @@ from app.notifications.typed_alert import (
 )
 
 
-from app.services.alert_rule_service import (
-    delete_auto_generated_mover_rules,
-    generate_mover_rules,
-)
 
 PACIFIC = ZoneInfo("America/Los_Angeles")
 PREMARKET_STREAM_START_HOUR = 6
@@ -142,41 +139,6 @@ WATCHLIST_REFRESH_SECONDS = settings.get(
 
 startup_watchlist = build_watchlist()
 
-
-
-
-def prepare_startup_mover_rules(startup_watchlist):
-
-    if settings.get(
-        "clear_existing_mover_alerts_on_startup"
-    ):
-
-        deleted = delete_auto_generated_mover_rules()
-
-        log(
-            f"🧹 Deleted {deleted} "
-            f"old mover alert rules"
-        )
-
-    if settings.get(
-        "auto_generate_mover_alerts"
-    ):
-
-        created = generate_mover_rules(
-            startup_watchlist["movers"],
-        )
-
-        log(
-            f"✅ Generated {created} "
-            f"startup mover alert rules"
-        )
-
-
-
-
-
-
-prepare_startup_mover_rules(startup_watchlist)
 
 if not startup_watchlist["symbols"]:
     save_system_event(
@@ -488,6 +450,30 @@ def process_symbol(
 
             save_system_event(
                 event_type="GAP_ALERT_FAILED",
+                service="quote_streamer",
+                status="WARNING",
+                message=str(e),
+                metadata={
+                    "symbol": symbol,
+                    "exception_type": type(e).__name__,
+                },
+            )
+
+    if runtime["session"] == "PREMARKET":
+        try:
+            gapper_results = process_gapper_rules(quote)
+
+            for result in gapper_results:
+                log(f"GAPPER RULE TRIGGERED: {result}")
+
+        except Exception as e:
+            log(
+                f"FAILED TO PROCESS GAPPER RULE {symbol}: "
+                f"{type(e).__name__}: {e}"
+            )
+
+            save_system_event(
+                event_type="GAPPER_RULE_FAILED",
                 service="quote_streamer",
                 status="WARNING",
                 message=str(e),

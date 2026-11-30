@@ -251,6 +251,46 @@ def init_db():
         except sqlite3.OperationalError:
             pass
 
+        columns = {
+            row[1]
+            for row in conn.execute(
+                "PRAGMA table_info(alert_rules)"
+            )
+        }
+
+        if "notify_email" not in columns:
+            conn.execute("""
+                ALTER TABLE alert_rules
+                ADD COLUMN notify_email INTEGER NOT NULL DEFAULT 0
+            """)
+
+        if "notify_ha" not in columns:
+            conn.execute("""
+                ALTER TABLE alert_rules
+                ADD COLUMN notify_ha INTEGER NOT NULL DEFAULT 1
+            """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS gapper_rule_triggers (
+                rule_id INTEGER NOT NULL,
+                symbol TEXT NOT NULL,
+                trade_date TEXT NOT NULL,
+                triggered_at TEXT NOT NULL,
+                gap_pct REAL NOT NULL,
+
+                PRIMARY KEY (
+                    rule_id,
+                    symbol,
+                    trade_date
+                ),
+
+                FOREIGN KEY (rule_id)
+                    REFERENCES alert_rules(id)
+                    ON DELETE CASCADE
+            )
+        """)
+
+
     init_streamer_control_table()
     init_log_db()
 

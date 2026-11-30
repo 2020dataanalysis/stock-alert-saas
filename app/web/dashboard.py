@@ -4,7 +4,7 @@ import json
 import socket
 from pathlib import Path
 
-from fastapi import FastAPI, Request, Form
+from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from app.services.status_service import get_status_metrics
@@ -25,11 +25,12 @@ from app.storage.sqlite_store import (
 )
 
 
+from app.services.gapper_rule_service import create_gapper_rule
+
 from app.services.alert_rule_service import (
     get_alert_rules,
     create_alert_rule,
     create_whale_rule,
-    generate_mover_rules,
     set_alert_rule_active,
     delete_alert_rule,
 )
@@ -361,8 +362,6 @@ async def alert_rules_page(
 async def update_alert_rule_settings(
     favorite_symbols: str = Form(...),
     use_movers: bool = Form(False),
-    auto_generate_mover_alerts: bool = Form(False),
-    clear_existing_mover_alerts_on_startup: bool = Form(False),
     movers_limit: int = Form(...),
 ):
     settings = load_settings()
@@ -374,10 +373,8 @@ async def update_alert_rule_settings(
     ]
 
     settings["use_movers"] = use_movers
-    settings["auto_generate_mover_alerts"] = auto_generate_mover_alerts
-    settings["clear_existing_mover_alerts_on_startup"] = (
-        clear_existing_mover_alerts_on_startup
-    )
+    settings["auto_generate_mover_alerts"] = False
+    settings["clear_existing_mover_alerts_on_startup"] = False
     settings["movers_limit"] = movers_limit
 
     path = Path("config/settings.json")
@@ -408,8 +405,37 @@ async def create_alert_rule_route(
     require_volume_confirmation: bool = Form(False),
     is_active: bool = Form(False),
     auto_disable_on_trigger: bool = Form(False),
+    notify_email: bool = Form(False),
+    notify_ha: bool = Form(False),
 ):
-    if rule_type == "threshold":
+    if rule_type not in {
+        "threshold",
+        "whale",
+        "premarket_gap",
+    }:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported alert rule type.",
+        )
+
+    if rule_type == "premarket_gap":
+        try:
+            create_gapper_rule(
+                symbol=symbol,
+                direction=direction,
+                threshold=threshold,
+                is_active=is_active,
+                auto_disable_on_trigger=auto_disable_on_trigger,
+                notify_email=notify_email,
+                notify_ha=notify_ha,
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=str(exc),
+            ) from exc
+
+    elif rule_type == "threshold":
 
         create_alert_rule(
             symbol=symbol,
@@ -418,9 +444,11 @@ async def create_alert_rule_route(
             threshold=threshold,
             is_active=is_active,
             auto_disable_on_trigger=auto_disable_on_trigger,
+            notify_email=notify_email,
+            notify_ha=notify_ha,
         )
 
-    else:
+    elif rule_type == "whale":
 
         if direction == "both":
 
@@ -435,6 +463,8 @@ async def create_alert_rule_route(
                 require_volume_confirmation=require_volume_confirmation,
                 is_active=is_active,
                 auto_disable_on_trigger=auto_disable_on_trigger,
+                notify_email=notify_email,
+                notify_ha=notify_ha,
             )
 
             create_whale_rule(
@@ -448,6 +478,8 @@ async def create_alert_rule_route(
                 require_volume_confirmation=require_volume_confirmation,
                 is_active=is_active,
                 auto_disable_on_trigger=auto_disable_on_trigger,
+                notify_email=notify_email,
+                notify_ha=notify_ha,
             )
 
         else:
@@ -463,6 +495,8 @@ async def create_alert_rule_route(
                 require_volume_confirmation=require_volume_confirmation,
                 is_active=is_active,
                 auto_disable_on_trigger=auto_disable_on_trigger,
+                notify_email=notify_email,
+                notify_ha=notify_ha,
             )
 
     return RedirectResponse("/alert-rules", status_code=303)
@@ -484,46 +518,6 @@ async def disable_alert_rule(rule_id: int):
 async def delete_alert_rule_route(rule_id: int):
     delete_alert_rule(rule_id)
     return RedirectResponse("/alert-rules", status_code=303)
-
-
-@app.post("/alert-rules/generate-movers")
-def generate_mover_alert_rules():
-    from fastapi import HTTPException
-    from app.services.backend_client import backend_get
-
-    try:
-        result = backend_get(
-            "/movers",
-            params={"limit": 10},
-        )
-    except HTTPException:
-        return RedirectResponse(
-            "/alert-rules?message=Mover+acquisition+unavailable&message_type=warning",
-            status_code=303,
-        )
-
-    movers = result["symbols"]
-
-    if not movers:
-        return RedirectResponse(
-            "/alert-rules?message=No+movers+returned&message_type=warning",
-            status_code=303,
-        )
-
-    created = generate_mover_rules(movers)
-
-    print(f"Generated {created} mover rules")
-
-    if created == 0:
-        return RedirectResponse(
-            "/alert-rules?message=No+movers+returned&message_type=warning",
-            status_code=303,
-        )
-
-    return RedirectResponse(
-        f"/alert-rules?message=Generated+{created}+mover+rules&message_type=success",
-        status_code=303,
-    )    
 
 
 @app.get("/alerts", response_class=HTMLResponse)

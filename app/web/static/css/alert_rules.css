@@ -1,0 +1,30 @@
+.alert-type-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.alert-type-buttons button {
+    min-width: 120px;
+    padding: 12px 20px;
+    font-size: 16px;
+}
+
+.alert-type-buttons button[aria-expanded="true"] {
+    background: #2563eb;
+    color: white;
+}
+
+.alert-type-panel {
+    margin-bottom: 20px;
+}
+
+.alert-type-panel[hidden] {
+    display: none;
+}
+
+.badge-gapper {
+    background: #1d4ed8;
+    color: white;
+}

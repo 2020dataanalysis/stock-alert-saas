@@ -45,11 +45,17 @@ class NotificationDispatcher:
 
         send_email_for_type = (
             self.settings.email_enabled
-            and alert_type in email_types
+            and event.details.get(
+                "notify_email",
+                alert_type in email_types,
+            )
         )
         send_ha_for_type = (
             self.settings.ha_webhook_enabled
-            and alert_type in ha_types
+            and event.details.get(
+                "notify_ha",
+                alert_type in ha_types,
+            )
         )
 
         if not send_email_for_type and not send_ha_for_type:

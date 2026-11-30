@@ -13,6 +13,11 @@ def get_active_alert_rules_for_symbol(symbol):
         rule for rule in get_active_alert_rules()
         if rule["symbol"] == symbol
         and rule["auto_generated"] == 0
+        and rule["rule_type"] in {
+            "threshold",
+            "whale_spike",
+            "whale_drop",
+        }
     ]
 
 
@@ -47,6 +52,8 @@ def evaluate_typed_rules(quote):
                 "symbol": quote["symbol"],
                 "type": rule["rule_type"],
                 "rule_id": rule["id"],
+                "notify_email": bool(rule["notify_email"]),
+                "notify_ha": bool(rule["notify_ha"]),
                 "message": f'{quote["symbol"]} triggered {rule["rule_type"]}',
             }
 

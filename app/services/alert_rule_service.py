@@ -27,6 +27,8 @@ def get_alert_rules():
                 auto_disable_on_trigger,
                 auto_generated,
                 source,
+                notify_email,
+                notify_ha,
                 trigger_count,
                 last_triggered_at,
                 created_at,
@@ -45,6 +47,8 @@ def create_threshold_rule(
     threshold,
     is_active=True,
     auto_disable_on_trigger=True,
+    notify_email=False,
+    notify_ha=True,
 ):
     now = datetime.now(UTC).isoformat()
 
@@ -60,10 +64,12 @@ def create_threshold_rule(
                 auto_disable_on_trigger,
                 auto_generated,
                 source,
+                notify_email,
+                notify_ha,
                 created_at,
                 updated_at
             )
-            VALUES (?, 'threshold', ?, ?, ?, ?, ?, 0, NULL, ?, ?)
+            VALUES (?, 'threshold', ?, ?, ?, ?, ?, 0, NULL, ?, ?, ?, ?)
         """, (
             symbol.upper(),
             metric,
@@ -71,6 +77,8 @@ def create_threshold_rule(
             float(threshold),
             int(is_active),
             int(auto_disable_on_trigger),
+            int(notify_email),
+            int(notify_ha),
             now,
             now,
         ))
@@ -89,6 +97,8 @@ def create_whale_rule(
     auto_disable_on_trigger=True,
     auto_generated=False,
     source=None,
+    notify_email=False,
+    notify_ha=True,
 ):
     now = datetime.now(UTC).isoformat()
 
@@ -113,10 +123,12 @@ def create_whale_rule(
                 auto_disable_on_trigger,
                 auto_generated,
                 source,
+                notify_email,
+                notify_ha,
                 created_at,
                 updated_at
             )
-            VALUES (?, ?, ?, 'price_change_pct', '>=', 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, 'price_change_pct', '>=', 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             symbol.upper(),
             rule_type,
@@ -131,6 +143,8 @@ def create_whale_rule(
             int(auto_disable_on_trigger),
             int(auto_generated),
             source,
+            int(notify_email),
+            int(notify_ha),
             now,
             now,
         ))
@@ -144,6 +158,8 @@ def create_alert_rule(
     threshold,
     is_active=True,
     auto_disable_on_trigger=True,
+    notify_email=False,
+    notify_ha=True,
 ):
     create_threshold_rule(
         symbol=symbol,
@@ -152,6 +168,8 @@ def create_alert_rule(
         threshold=threshold,
         is_active=is_active,
         auto_disable_on_trigger=auto_disable_on_trigger,
+        notify_email=notify_email,
+        notify_ha=notify_ha,
     )
 
 

@@ -1,0 +1,85 @@
+<h2>Create Gappers Rule</h2>
+
+<p>Premarket trading hours only.</p>
+
+<form method="post" action="/alert-rules/create">
+
+    <input type="hidden"
+           name="rule_type"
+           value="premarket_gap">
+
+    <label>Stock scope</label><br>
+
+    <select id="gapper-scope">
+        <option value="all">All monitored stocks</option>
+        <option value="specific">Specific stock</option>
+    </select>
+
+    <input type="hidden"
+           id="gapper-symbol"
+           name="symbol"
+           value="*">
+
+    <div id="gapper-specific-symbol" hidden>
+        <label>Stock symbol</label><br>
+        <input id="gapper-ticker"
+               placeholder="NVDA"
+               disabled>
+    </div>
+
+    <br><br>
+
+    <label>Gap direction</label><br>
+
+    <select name="direction">
+        <option value="both">Up or Down</option>
+        <option value="up">Gap Up</option>
+        <option value="down">Gap Down</option>
+    </select>
+
+    <br><br>
+
+    <label>Minimum gap percentage</label><br>
+
+    <input name="threshold"
+           type="number"
+           step="any"
+           min="0.01"
+           value="3"
+           required>
+
+    <span>%</span>
+
+    <br><br>
+
+    {% with email_default=true, ha_default=false %}
+        {% include "partials/notification_channels.html" %}
+    {% endwith %}
+
+    <br>
+
+    <label>
+        <input type="checkbox"
+               name="is_active"
+               value="true"
+               checked>
+        Active
+    </label>
+
+    <br>
+
+    <label>
+        <input type="checkbox"
+               name="auto_disable_on_trigger"
+               value="true">
+        Auto-disable on trigger
+    </label>
+
+    <p>
+        Recurring rules trigger once per qualifying
+        stock per trading day.
+    </p>
+
+    <button type="submit">Create Gappers Rule</button>
+
+</form>

@@ -1,0 +1,23 @@
+<fieldset class="notification-channels">
+    <legend>Notification Channels</legend>
+
+    <label>
+        <input
+            type="checkbox"
+            name="notify_email"
+            value="true"
+            {% if email_default | default(false) %}checked{% endif %}
+        >
+        Email
+    </label>
+
+    <label>
+        <input
+            type="checkbox"
+            name="notify_ha"
+            value="true"
+            {% if ha_default | default(true) %}checked{% endif %}
+        >
+        Home Assistant Voice
+    </label>
+</fieldset>

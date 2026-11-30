@@ -15,6 +15,8 @@ def make_rule(auto_generated=0):
         "threshold": 100,
         "is_active": 1,
         "auto_generated": auto_generated,
+        "notify_email": 0,
+        "notify_ha": 1,
         "auto_disable_on_trigger": 0,
         "last_triggered_at": None,
         "cooldown_seconds": 0,

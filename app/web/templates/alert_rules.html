@@ -1,11 +1,15 @@
 {% extends "base.html" %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="/static/css/alert_rules.css">
+{% endblock %}
+
 {% block content %}
 
 <h1>Alert Rules</h1>
 
 <div class="form-box">
-    <h2>Alert Settings</h2>
+    <h2>Stock Monitoring Settings</h2>
 
     <form method="post" action="/alert-rules/settings">
         <label>Favorite Symbols</label><br>
@@ -31,35 +35,7 @@
             value="{{ settings['movers_limit'] }}"
         ><br><br>
 
-        <label>
-            <input
-                type="checkbox"
-                name="auto_generate_mover_alerts"
-                value="true"
-                {% if settings.get('auto_generate_mover_alerts') %}checked{% endif %}
-            >
-            Auto-generate mover alert rules on startup
-        </label><br>
-
-        <label>
-            <input
-                type="checkbox"
-                name="clear_existing_mover_alerts_on_startup"
-                value="true"
-                {% if settings.get('clear_existing_mover_alerts_on_startup') %}checked{% endif %}
-            >
-            Clear existing mover alert rules on startup
-        </label><br><br>
-
-        <button type="submit">Save Alert Settings</button>
-    </form>
-</div>
-
-<div style="margin-bottom: 20px;">
-    <form method="post" action="/alert-rules/generate-movers">
-        <button type="submit">
-            Generate Rules From Movers
-        </button>
+        <button type="submit">Save Monitoring Settings</button>
     </form>
 </div>
 
@@ -81,6 +57,31 @@
 </form>
 
 <div class="form-box">
+
+    <h2>Create Alert</h2>
+
+    <div class="alert-type-buttons">
+        <button type="button"
+                data-alert-type="threshold"
+                aria-expanded="false">
+            Threshold
+        </button>
+
+        <button type="button"
+                data-alert-type="whale"
+                aria-expanded="false">
+            Whale
+        </button>
+
+        <button type="button"
+                data-alert-type="gappers"
+                aria-expanded="false">
+            Gappers
+        </button>
+    </div>
+
+    <section id="alert-panel-threshold"
+             class="alert-type-panel" hidden>
 
     <h2>Create Threshold Rule</h2>
 
@@ -115,8 +116,14 @@
             Auto-disable on trigger
         </label>
 
+        {% include "partials/notification_channels.html" %}
         <button type="submit">Create Threshold Rule</button>
     </form>
+
+    </section>
+
+    <section id="alert-panel-whale"
+             class="alert-type-panel" hidden>
 
     <h2>Create Whale Spike / Drop Rule</h2>
 
@@ -168,8 +175,18 @@
             Auto-disable on trigger
         </label>
 
+        {% include "partials/notification_channels.html" %}
         <button type="submit">Create Whale Rule</button>
     </form>
+
+    </section>
+
+    <section id="alert-panel-gappers"
+             class="alert-type-panel" hidden>
+
+        {% include "partials/gapper_rule_form.html" %}
+
+    </section>
 
     <div style="
         margin-bottom:20px;
@@ -177,7 +194,8 @@
         background:#3f3f46;
         border-radius:6px;
     ">
-        Alert rules are evaluated during REGULAR market hours only.
+        Threshold and Whale rules: regular market hours.<br>
+        Gappers rules: premarket trading hours.
     </div>
 
 </div>
@@ -191,6 +209,7 @@
         <th>Rule</th>
         <th>Type</th>
         <th>Source</th>
+        <th>Notification Channels</th>
         <th>Active</th>
         <th>Auto Disable</th>
         <th>Trigger Count</th>
@@ -207,6 +226,21 @@
                 {{ rule.symbol }}.{{ rule.metric }}
                 {{ rule.operator }}
                 {{ rule.threshold }}
+            {% elif rule.rule_type == "premarket_gap" %}
+                {% if rule.symbol == "*" %}
+                    All monitored stocks
+                {% else %}
+                    {{ rule.symbol }}
+                {% endif %}
+                |
+                {% if rule.direction == "both" %}
+                    Gap up or down
+                {% elif rule.direction == "up" %}
+                    Gap up
+                {% else %}
+                    Gap down
+                {% endif %}
+                ≥ {{ "{:g}".format(rule.threshold) }}%
             {% else %}
                 Ticker: {{ rule.symbol }} |
 
@@ -238,6 +272,8 @@
                 <span class="badge badge-spike">whale spike</span>
             {% elif rule.rule_type == "whale_drop" %}
                 <span class="badge badge-drop">whale drop</span>
+            {% elif rule.rule_type == "premarket_gap" %}
+                <span class="badge badge-gapper">gappers</span>
             {% endif %}
         </td>
 
@@ -250,6 +286,24 @@
                 <span class="badge badge-manual">
                     manual
                 </span>
+            {% endif %}
+        </td>
+
+        <td>
+            {% if rule.notify_email %}
+                Email
+            {% endif %}
+
+            {% if rule.notify_email and rule.notify_ha %}
+                +
+            {% endif %}
+
+            {% if rule.notify_ha %}
+                Home Assistant
+            {% endif %}
+
+            {% if not rule.notify_email and not rule.notify_ha %}
+                History only
             {% endif %}
         </td>
 
@@ -288,4 +342,9 @@
     {% endfor %}
 </table>
 
+{% endblock %}
+
+
+{% block extra_scripts %}
+<script src="/static/alert_rules.js" defer></script>
 {% endblock %}

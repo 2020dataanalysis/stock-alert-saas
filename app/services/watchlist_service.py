@@ -1,12 +1,33 @@
 from app.config import load_settings
+from app.services.alert_rule_service import get_active_alert_rules
 
 
-def assemble_watchlist(favorite_symbols, mover_symbols):
-    symbols = sorted(set(favorite_symbols + mover_symbols))
+def get_manual_alert_symbols():
+    return sorted({
+        rule["symbol"].strip().upper()
+        for rule in get_active_alert_rules()
+        if rule["is_active"]
+        and not rule["auto_generated"]
+        and rule["symbol"].strip()
+        and rule["symbol"].strip() != "*"
+    })
+
+
+def assemble_watchlist(
+    favorite_symbols,
+    mover_symbols,
+    alert_symbols=None,
+):
+    alert_symbols = alert_symbols or []
+
+    symbols = sorted(set(
+        favorite_symbols + mover_symbols + alert_symbols
+    ))
 
     return {
         "favorites": favorite_symbols,
         "movers": mover_symbols,
+        "alert_symbols": alert_symbols,
         "symbols": symbols,
         "count": len(symbols),
     }
@@ -27,6 +48,7 @@ def build_watchlist():
     return assemble_watchlist(
         favorite_symbols,
         mover_symbols,
+        get_manual_alert_symbols(),
     )
 
 
@@ -45,6 +67,7 @@ def load_watchlist():
     return assemble_watchlist(
         favorite_symbols,
         mover_symbols,
+        get_manual_alert_symbols(),
     )
 
 
