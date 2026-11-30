@@ -118,13 +118,8 @@ def process_premarket_gap_quote(
             "saved": saved,
         }
 
-    active_dispatcher = (
-        dispatcher or NotificationDispatcher()
-    )
-
     return {
-        "status": "dispatched",
+        "status": "recorded",
         "event": event,
         "saved": saved,
-        "notification": active_dispatcher.dispatch(event),
     }

@@ -477,12 +477,8 @@ def process_symbol(
                 ),
             )
 
-            if gap_result["status"] == "dispatched":
-                notification = gap_result["notification"]
-                log(
-                    f"📣 GAP NOTIFICATION {symbol}: "
-                    f"{notification}"
-                )
+            if gap_result["status"] == "recorded":
+                log(f"GAP RECORDED {symbol}")
 
         except Exception as e:
             log(

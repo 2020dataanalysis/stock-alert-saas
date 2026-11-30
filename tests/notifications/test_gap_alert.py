@@ -60,7 +60,7 @@ def test_duplicate_is_not_dispatched():
     assert dispatched == []
 
 
-def test_new_gap_is_dispatched():
+def test_new_gap_is_recorded_without_notification():
     dispatched = []
 
     class FakeDispatcher:
@@ -80,6 +80,7 @@ def test_new_gap_is_dispatched():
         save_event=new_event,
     )
 
-    assert result["status"] == "dispatched"
-    assert len(dispatched) == 1
-    assert dispatched[0].symbol == "NVDA"
+    assert result["status"] == "recorded"
+    assert result["saved"]["_created"] is True
+    assert result["event"].symbol == "NVDA"
+    assert dispatched == []

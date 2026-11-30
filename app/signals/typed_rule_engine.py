@@ -12,6 +12,7 @@ def get_active_alert_rules_for_symbol(symbol):
     return [
         rule for rule in get_active_alert_rules()
         if rule["symbol"] == symbol
+        and rule["auto_generated"] == 0
     ]
 
 
